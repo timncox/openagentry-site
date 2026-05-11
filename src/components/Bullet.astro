@@ -1,0 +1,72 @@
+---
+/**
+ * Subway-bullet style category badge. Round colored circle with the
+ * category initial — modeled on NYC MTA route bullets.
+ */
+import type { AdapterCategory } from '@/data/adapters.ts';
+
+interface Props {
+  category: AdapterCategory;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const { category, size = 'md' } = Astro.props;
+
+const colorVar: Record<AdapterCategory, string> = {
+  host: 'var(--c-host)',
+  db: 'var(--c-db)',
+  auth: 'var(--c-auth)',
+  llm: 'var(--c-llm)',
+  wiki: 'var(--c-wiki)',
+  repo: 'var(--c-repo)',
+  storage: 'var(--c-storage)',
+  email: 'var(--c-email)',
+  domain: 'var(--c-domain)',
+};
+
+// Single-letter (uppercase) initial. wiki gets W, llm gets L, etc.
+// `host`, `repo`, `wiki` collide on H/R/W with no other category, fine.
+// `domain` and `db` collide on D — disambiguate D / D' or use 2 letters.
+const labelMap: Record<AdapterCategory, string> = {
+  host: 'H',
+  db: 'D',
+  auth: 'A',
+  llm: 'L',
+  wiki: 'W',
+  repo: 'R',
+  storage: 'S',
+  email: 'E',
+  domain: 'D̃',
+};
+
+const px = size === 'sm' ? 18 : size === 'lg' ? 32 : 24;
+---
+
+<span
+  class={`bullet bullet--${size}`}
+  aria-label={category}
+  style={`background-color: ${colorVar[category]}; width: ${px}px; height: ${px}px;`}
+>
+  <span class="bullet__letter">{labelMap[category]}</span>
+</span>
+
+<style>
+  .bullet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: white;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1;
+    flex: none;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.18);
+  }
+  .bullet--sm { font-size: 0.7rem; }
+  .bullet--md { font-size: 0.85rem; }
+  .bullet--lg { font-size: 1.1rem; }
+  .bullet__letter {
+    transform: translateY(0.5px);
+  }
+</style>

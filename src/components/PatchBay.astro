@@ -1,0 +1,195 @@
+---
+/**
+ * PatchBay — transit-map style.
+ *
+ * Each category has its own color (a "line"). Active connections drawn as
+ * thick colored bezier paths from the category circle to the adapter circle.
+ * Inactive connections are thin dotted gray. No box frames — just the line work.
+ */
+
+interface Wire {
+  cat: string;
+  catY: number;
+  adp: string;
+  adpY: number;
+  color: string;
+  on?: boolean;
+}
+
+const cats = [
+  { id: 'host',    label: 'host',    y: 56,  color: 'var(--c-host)' },
+  { id: 'db',      label: 'db',      y: 110, color: 'var(--c-db)' },
+  { id: 'auth',    label: 'auth',    y: 164, color: 'var(--c-auth)' },
+  { id: 'llm',     label: 'llm',     y: 218, color: 'var(--c-llm)' },
+  { id: 'wiki',    label: 'wiki',    y: 272, color: 'var(--c-wiki)' },
+  { id: 'repo',    label: 'repo',    y: 326, color: 'var(--c-repo)' },
+  { id: 'storage', label: 'storage', y: 380, color: 'var(--c-storage)' },
+  { id: 'email',   label: 'email',   y: 434, color: 'var(--c-email)' },
+  { id: 'domain',  label: 'domain',  y: 488, color: 'var(--c-domain)' },
+];
+
+const adps = [
+  { id: 'host-vercel',    label: 'host-vercel',     y: 40,  color: 'var(--c-host)' },
+  { id: 'host-cloudflare',label: 'host-cloudflare', y: 80,  color: 'var(--c-host)' },
+  { id: 'neon',           label: 'db-neon',         y: 124, color: 'var(--c-db)' },
+  { id: 'nextauth',       label: 'auth-nextauth',   y: 168, color: 'var(--c-auth)' },
+  { id: 'llm-cli',        label: 'llm-cli',         y: 196, color: 'var(--c-llm)' },
+  { id: 'llm-aigateway',  label: 'llm-aigateway',   y: 228, color: 'var(--c-llm)' },
+  { id: 'llm-openrouter', label: 'llm-openrouter',  y: 260, color: 'var(--c-llm)' },
+  { id: 'wiki-fs',        label: 'wiki-fs',         y: 296, color: 'var(--c-wiki)' },
+  { id: 'repo-github',    label: 'repo-github',     y: 340, color: 'var(--c-repo)' },
+  { id: 'storage-r2',     label: 'storage-r2',      y: 372, color: 'var(--c-storage)' },
+  { id: 'storage-vblob',  label: 'storage-vblob',   y: 404, color: 'var(--c-storage)' },
+  { id: 'email-resend',   label: 'email-resend',    y: 446, color: 'var(--c-email)' },
+  { id: 'domain-nc',      label: 'domain-namecheap',y: 488, color: 'var(--c-domain)' },
+];
+
+const wires: Wire[] = [
+  { cat: 'host',    catY: 56,  adp: 'host-vercel',     adpY: 40,  color: 'var(--c-host)',    on: true },
+  { cat: 'host',    catY: 56,  adp: 'host-cloudflare', adpY: 80,  color: 'var(--c-host)',    on: true },
+  { cat: 'db',      catY: 110, adp: 'neon',            adpY: 124, color: 'var(--c-db)',      on: true },
+  { cat: 'auth',    catY: 164, adp: 'nextauth',        adpY: 168, color: 'var(--c-auth)',    on: true },
+  { cat: 'llm',     catY: 218, adp: 'llm-cli',         adpY: 196, color: 'var(--c-llm)',     on: true },
+  { cat: 'llm',     catY: 218, adp: 'llm-aigateway',   adpY: 228, color: 'var(--c-llm)',     on: true },
+  { cat: 'llm',     catY: 218, adp: 'llm-openrouter',  adpY: 260, color: 'var(--c-llm)',     on: true },
+  { cat: 'wiki',    catY: 272, adp: 'wiki-fs',         adpY: 296, color: 'var(--c-wiki)',    on: true },
+  { cat: 'repo',    catY: 326, adp: 'repo-github',     adpY: 340, color: 'var(--c-repo)',    on: true },
+  { cat: 'storage', catY: 380, adp: 'storage-r2',      adpY: 372, color: 'var(--c-storage)', on: true },
+  { cat: 'storage', catY: 380, adp: 'storage-vblob',   adpY: 404, color: 'var(--c-storage)', on: true },
+  { cat: 'email',   catY: 434, adp: 'email-resend',    adpY: 446, color: 'var(--c-email)',   on: true },
+  { cat: 'domain',  catY: 488, adp: 'domain-nc',       adpY: 488, color: 'var(--c-domain)',  on: true },
+];
+
+const LEFT_X = 130;
+const RIGHT_X = 380;
+const VB_W = 540;
+const VB_H = 540;
+
+function pathFor(catY: number, adpY: number): string {
+  const c1x = LEFT_X + (RIGHT_X - LEFT_X) * 0.4;
+  const c2x = LEFT_X + (RIGHT_X - LEFT_X) * 0.6;
+  return `M ${LEFT_X} ${catY} C ${c1x} ${catY}, ${c2x} ${adpY}, ${RIGHT_X} ${adpY}`;
+}
+---
+
+<figure class="patchbay" aria-label="Adapter transit map: categories on the left connect via colored lines to concrete adapters on the right.">
+  <header class="patchbay__legend">
+    <span class="patchbay__legend-side patchbay__legend-side--left">Categories</span>
+    <span class="patchbay__legend-side patchbay__legend-side--right">Adapters</span>
+  </header>
+
+  <svg
+    viewBox={`0 0 ${VB_W} ${VB_H}`}
+    role="img"
+    aria-hidden="false"
+    class="patchbay__svg"
+  >
+    <!-- Wires layer -->
+    <g class="patchbay__wires" stroke-linecap="round" fill="none">
+      {wires.map((w, i) => {
+        const id = `wire-${i}`;
+        return (
+          <>
+            <path
+              id={id}
+              d={pathFor(w.catY, w.adpY)}
+              stroke={w.color}
+              stroke-width="3.5"
+              class="wire wire--on"
+              style={`--draw-len: 360; animation-delay: ${i * 80}ms;`}
+            />
+            <circle r="3" fill="white" class="train" stroke={w.color} stroke-width="1.5">
+              <animateMotion
+                dur={`${4.5 + (i % 4) * 0.7}s`}
+                repeatCount="indefinite"
+                begin={`${1.5 + i * 0.18}s`}
+              >
+                <mpath href={`#${id}`} />
+              </animateMotion>
+            </circle>
+          </>
+        );
+      })}
+    </g>
+
+    <!-- Category dots + labels (left column) -->
+    <g class="patchbay__cats">
+      {cats.map((c) => (
+        <g>
+          <circle cx={LEFT_X} cy={c.y} r="9" fill={c.color} stroke={c.color} stroke-width="0" />
+          <circle cx={LEFT_X} cy={c.y} r="3" fill="var(--bg)" />
+          <text x={LEFT_X - 16} y={c.y + 4.5} text-anchor="end" class="patchbay__cat-label">{c.label}</text>
+        </g>
+      ))}
+    </g>
+
+    <!-- Adapter dots + labels (right column) -->
+    <g class="patchbay__adps">
+      {adps.map((a) => (
+        <g>
+          <circle cx={RIGHT_X} cy={a.y} r="6" fill={a.color} stroke={a.color} stroke-width="0" />
+          <circle cx={RIGHT_X} cy={a.y} r="2" fill="var(--bg)" />
+          <text x={RIGHT_X + 14} y={a.y + 3.5} text-anchor="start" class="patchbay__adp-label">{a.label}</text>
+        </g>
+      ))}
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .patchbay {
+    margin: 0;
+    width: 100%;
+  }
+  .patchbay__legend {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--space-3);
+    padding: 0 0.5rem;
+  }
+  .patchbay__legend-side {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 500;
+  }
+  .patchbay__svg {
+    width: 100%;
+    height: auto;
+    max-height: 580px;
+    display: block;
+  }
+  .patchbay__cat-label {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    fill: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  .patchbay__adp-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .wire {
+    opacity: 0.9;
+    stroke-dasharray: 360;
+    stroke-dashoffset: 360;
+    animation: draw 1100ms cubic-bezier(0.18, 0.86, 0.25, 1) forwards;
+    transition: stroke-width 200ms ease, opacity 200ms ease;
+  }
+  .wire:hover {
+    stroke-width: 5;
+    opacity: 1;
+  }
+  .train {
+    filter: drop-shadow(0 0 3px rgba(0,0,0,0.18));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .train { display: none; }
+  }
+</style>

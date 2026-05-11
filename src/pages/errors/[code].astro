@@ -1,0 +1,226 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { errorCodes, type ErrorCodeEntry } from '@/data/error-codes.ts';
+
+export function getStaticPaths() {
+  return errorCodes.map((e) => ({
+    params: { code: e.code },
+    props: { entry: e },
+  }));
+}
+
+interface Props {
+  entry: ErrorCodeEntry;
+}
+
+const { entry } = Astro.props;
+
+// Find sibling errors from the same package for the "see also" rail.
+const siblings = errorCodes
+  .filter((e) => e.package === entry.package && e.code !== entry.code)
+  .slice(0, 8);
+
+// Code example as a pre-rendered HTML string (avoid Astro JSX parsing of {/}).
+const escapedFix = entry.resolution.replace(/'/g, "\\'").replace(/</g, '&lt;');
+const exampleCode = `<span class="c-key">throw new</span> <span class="c-fn">AgentryError</span>({
+  code: <span class="c-err">'${entry.code}'</span>,
+  phase: <span class="c-str">'init'</span>,
+  message: <span class="c-str">'…contextual message…'</span>,
+  context: { <span class="c-com">/* adapter-specific */</span> },
+  suggestedFix: <span class="c-str">'${escapedFix}'</span>,
+  docs: <span class="c-str">'https://openagentry.dev/errors/${entry.code}'</span>,
+});`;
+---
+
+<BaseLayout
+  title={`${entry.code} — openagentry error code`}
+  description={entry.summary}
+>
+  <section class="ec">
+    <div class="shell ec__inner">
+      <nav class="ec__crumbs mono">
+        <a class="ec__crumb" href="/errors">errors</a>
+        <span class="ec__sep" aria-hidden="true">/</span>
+        <span class="ec__crumb-current">{entry.code}</span>
+      </nav>
+
+      <header class="ec__head">
+        <p class="section-num">{entry.category === 'core' ? 'CORE' : entry.category.toUpperCase()} · Error</p>
+        <h1 class="ec__code display">{entry.code}</h1>
+        <p class="ec__summary serif-tight">{entry.summary}</p>
+        <dl class="ec__meta">
+          <div>
+            <dt class="eyebrow">Package</dt>
+            <dd class="mono">{entry.package}</dd>
+          </div>
+          <div>
+            <dt class="eyebrow">Category</dt>
+            <dd class="mono">{entry.category}</dd>
+          </div>
+          {entry.phases && entry.phases.length > 0 ? (
+            <div>
+              <dt class="eyebrow">Phases</dt>
+              <dd class="mono">{entry.phases.join(', ')}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </header>
+
+      <hr class="rule" />
+
+      <section class="ec__section">
+        <p class="section-num">— · Resolution</p>
+        <h2 class="ec__h2 display">How to recover</h2>
+        <p class="ec__body">{entry.resolution}</p>
+      </section>
+
+      <section class="ec__section">
+        <p class="section-num">— · The shape</p>
+        <h2 class="ec__h2 display">What an instance looks like</h2>
+        <pre class="code-block ec__example"><code set:html={exampleCode}></code></pre>
+        <p class="ec__hint">
+          The <code class="mono">context</code> field carries adapter-specific
+          detail (HTTP status, missing env-var names, validation issues). It
+          never contains secret values.
+        </p>
+      </section>
+
+      {siblings.length > 0 ? (
+        <section class="ec__section">
+          <hr class="rule" />
+          <p class="section-num">— · See also</p>
+          <h2 class="ec__h2 display">Related codes from {entry.package}</h2>
+          <ul class="ec__siblings">
+            {siblings.map((s) => (
+              <li>
+                <a href={`/errors/${s.code}`} class="ec__sibling">
+                  <code class="mono ec__sibling-code">{s.code}</code>
+                  <span class="ec__sibling-sum">{s.summary}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ec {
+    padding-block: var(--space-8) var(--space-12);
+  }
+  .ec__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .ec__crumb {
+    border-bottom: 1px solid transparent;
+  }
+  .ec__crumb:hover { color: var(--vermillion); border-color: var(--vermillion); }
+  .ec__sep { margin: 0 0.6em; color: var(--rule); }
+  .ec__crumb-current { color: var(--ink); }
+
+  .ec__head {
+    max-width: 70ch;
+    margin-bottom: var(--space-8);
+  }
+  .ec__code {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--vermillion);
+    letter-spacing: -0.01em;
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+    word-break: break-word;
+  }
+  .ec__summary {
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+    color: var(--ink);
+    line-height: 1.35;
+    max-width: 60ch;
+  }
+  .ec__meta {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    border-top: 1px solid var(--rule);
+    padding-top: var(--space-4);
+  }
+  .ec__meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ec__meta dd {
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+
+  .ec__section {
+    padding-block: var(--space-8);
+  }
+  .ec__h2 {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1.05;
+  }
+  .ec__body {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 64ch;
+  }
+  .ec__example {
+    margin-top: var(--space-4);
+    box-shadow: 6px 6px 0 0 var(--vermillion);
+  }
+  .ec__hint {
+    margin-top: var(--space-4);
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    max-width: 64ch;
+  }
+  .ec__hint code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+  }
+
+  .ec__siblings {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+    margin-top: var(--space-4);
+  }
+  .ec__sibling {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-4);
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    transition: background-color 160ms ease;
+  }
+  .ec__sibling:hover {
+    background-color: var(--bg-alt);
+  }
+  .ec__sibling-code {
+    font-size: 0.85rem;
+    color: var(--vermillion);
+  }
+  .ec__sibling-sum {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 720px) {
+    .ec__siblings { grid-template-columns: 1fr; }
+  }
+</style>

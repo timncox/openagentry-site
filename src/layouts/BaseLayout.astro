@@ -1,0 +1,253 @@
+---
+import '@/styles/global.css';
+import Ticker from '@/components/Ticker.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  pathname?: string;
+}
+
+const {
+  title = 'openagentry — adapters for agentic systems',
+  description = 'Build AI agents that swap providers without rewriting the app on top. Open-source plumbing for hosts, databases, LLMs, wikis, repos, storage, email, and domains.',
+  pathname = Astro.url.pathname,
+} = Astro.props;
+
+const canonical = new URL(pathname, Astro.site).toString();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <link rel="canonical" href={canonical} />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Ticker />
+
+    <header class="site-head">
+      <div class="shell site-head__inner">
+        <a href="/" class="wordmark" aria-label="openagentry home">
+          <span class="wordmark__mark" aria-hidden="true">
+            <span class="wordmark__mark-dot wordmark__mark-dot--1"></span>
+            <span class="wordmark__mark-dot wordmark__mark-dot--2"></span>
+            <span class="wordmark__mark-dot wordmark__mark-dot--3"></span>
+          </span>
+          <span class="wordmark__name">openagentry</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a href="/" class="site-nav__link">Home</a>
+          <a href="/adapters" class="site-nav__link">Adapters</a>
+          <a href="/docs" class="site-nav__link">Docs</a>
+          <a href="/errors" class="site-nav__link">Errors</a>
+          <a href="https://github.com/timncox/openagentry" class="site-nav__link site-nav__link--ext">
+            <span>GitHub</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 10 L10 2 M5 2 L10 2 L10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-foot">
+      <div class="site-foot__band">
+        <div class="shell site-foot__band-inner">
+          <p class="site-foot__band-text">
+            <span class="bs-condensed">openagentry</span>
+            <span class="site-foot__band-sep" aria-hidden="true">●</span>
+            <span class="mono">v0 · alpha</span>
+            <span class="site-foot__band-sep" aria-hidden="true">●</span>
+            <span class="mono">12 of 12 v0 adapters concrete</span>
+          </p>
+        </div>
+      </div>
+      <div class="shell site-foot__inner">
+        <div class="site-foot__col">
+          <p class="eyebrow">Index</p>
+          <ul class="site-foot__list">
+            <li><a class="link" href="/">Home</a></li>
+            <li><a class="link" href="/adapters">Adapters</a></li>
+            <li><a class="link" href="/docs">Docs</a></li>
+            <li><a class="link" href="/errors">Error codes</a></li>
+          </ul>
+        </div>
+        <div class="site-foot__col">
+          <p class="eyebrow">Source</p>
+          <ul class="site-foot__list">
+            <li><a class="link" href="https://github.com/timncox/openagentry">github.com/timncox/openagentry</a></li>
+            <li><a class="link" href="https://www.npmjs.com/org/openagentry">npmjs.com/org/openagentry</a></li>
+          </ul>
+        </div>
+        <div class="site-foot__col">
+          <p class="eyebrow">License</p>
+          <p class="site-foot__fine">Apache-2.0</p>
+          <p class="site-foot__fine site-foot__fine--small">No tracking. Made in NYC.</p>
+        </div>
+      </div>
+    </footer>
+
+    <style>
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        background-color: var(--ink);
+        color: var(--bg);
+        padding: 0.5rem 1rem;
+        z-index: 1000;
+      }
+      .skip-link:focus { left: 0.5rem; top: 0.5rem; }
+
+      /* ── Header ─────────────────────────────────────────────────────── */
+      .site-head {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background-color: var(--bg);
+        border-bottom: 2px solid var(--ink);
+      }
+      .site-head__inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-6);
+        padding-block: var(--space-4);
+      }
+
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: var(--ink);
+      }
+      .wordmark__mark {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .wordmark__mark-dot {
+        display: block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+      .wordmark__mark-dot--1 { background-color: var(--cobalt); }
+      .wordmark__mark-dot--2 { background-color: var(--vermillion); }
+      .wordmark__mark-dot--3 { background-color: var(--saffron); }
+      .wordmark__name {
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 1.25rem;
+        letter-spacing: -0.01em;
+        text-transform: lowercase;
+      }
+
+      .site-nav {
+        display: flex;
+        gap: var(--space-5);
+        align-items: center;
+      }
+      .site-nav__link {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-weight: 500;
+        color: var(--ink);
+        padding-block: 4px;
+        border-bottom: 2px solid transparent;
+        transition: border-color 160ms ease, color 160ms ease;
+      }
+      .site-nav__link:hover {
+        border-bottom-color: var(--cobalt);
+      }
+      .site-nav__link--ext {
+        display: inline-flex;
+        gap: 0.4em;
+        align-items: center;
+      }
+
+      @media (max-width: 720px) {
+        .site-nav { gap: var(--space-3); }
+        .site-nav__link { font-size: 0.7rem; letter-spacing: 0.08em; }
+        .site-nav__link--ext span { display: none; }
+      }
+
+      /* ── Footer ─────────────────────────────────────────────────────── */
+      .site-foot {
+        margin-top: var(--space-16);
+      }
+      .site-foot__band {
+        background-color: var(--ink);
+        color: var(--bg);
+        padding-block: var(--space-3);
+        overflow: hidden;
+      }
+      .site-foot__band-text {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 0.85em;
+        flex-wrap: wrap;
+      }
+      .site-foot__band-text .bs-condensed { font-size: 1.4rem; }
+      .site-foot__band-sep { color: var(--saffron); }
+
+      .site-foot__inner {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-8);
+        padding-block: var(--space-8) var(--space-10);
+      }
+      .site-foot__col p.eyebrow {
+        margin-bottom: var(--space-3);
+        color: var(--cobalt);
+      }
+      .site-foot__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        font-size: 0.95rem;
+      }
+      .site-foot__fine {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--ink);
+      }
+      .site-foot__fine--small {
+        margin-top: var(--space-2);
+        font-size: 0.72rem;
+        color: var(--ink-mute);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+      @media (max-width: 720px) {
+        .site-foot__inner { grid-template-columns: 1fr; gap: var(--space-5); }
+      }
+    </style>
+  </body>
+</html>

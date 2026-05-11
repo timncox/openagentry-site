@@ -1,0 +1,938 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PatchBay from '@/components/PatchBay.astro';
+import Bullet from '@/components/Bullet.astro';
+import ServiceBoard from '@/components/ServiceBoard.astro';
+import {
+  adapters,
+  adapterCategories,
+  adaptersByCategory,
+  reservedCategories,
+  categoryDescriptions,
+  type AdapterCategory,
+} from '@/data/adapters.ts';
+
+const byCat = adaptersByCategory();
+const totalAdapters = adapters.length;
+
+const catColorVar: Record<AdapterCategory, string> = {
+  host: 'var(--c-host)', db: 'var(--c-db)', auth: 'var(--c-auth)',
+  llm: 'var(--c-llm)', wiki: 'var(--c-wiki)', repo: 'var(--c-repo)',
+  storage: 'var(--c-storage)', email: 'var(--c-email)', domain: 'var(--c-domain)',
+};
+
+// Code snippets — pre-rendered HTML strings to avoid Astro JSX `{}` parsing.
+const contractCode = `<span class="c-com">// @openagentry/core</span>
+<span class="c-key">export interface</span> <span class="c-fn">DatabaseAdapter</span> {
+  <span class="c-key">readonly</span> category: <span class="c-str">'db'</span>;
+  <span class="c-key">readonly</span> id: <span class="c-key">string</span>;
+  createInstance(opts): <span class="c-fn">Promise</span>&lt;DatabaseInstance&gt;;
+  destroyInstance(i, confirm): <span class="c-fn">Promise</span>&lt;<span class="c-key">void</span>&gt;;
+  connectionString(i, env): <span class="c-fn">Promise</span>&lt;<span class="c-key">string</span>&gt;;
+  exportState(i): <span class="c-fn">Promise</span>&lt;DatabaseStateBundle&gt;;
+  importState(b): <span class="c-fn">Promise</span>&lt;DatabaseInstance&gt;;
+}`;
+
+const adapterCode = `<span class="c-com">// @openagentry/adapter-db-neon</span>
+<span class="c-key">import</span> db <span class="c-key">from</span> <span class="c-str">'@openagentry/adapter-db-neon'</span>;
+
+<span class="c-key">await</span> db.<span class="c-fn">createInstance</span>({
+  name: <span class="c-str">'app-prod'</span>,
+  region: <span class="c-str">'aws-us-east-1'</span>,
+  engine: <span class="c-str">'postgres'</span>,
+});
+<span class="c-com">// → Neon project, ready to receive branches</span>`;
+
+const errorExampleCode = `<span class="c-key">throw new</span> <span class="c-fn">AgentryError</span>({
+  code: <span class="c-err">'E_NEON_AUTH'</span>,
+  phase: <span class="c-str">'init'</span>,
+  message: <span class="c-str">'Missing required env vars: NEON_API_KEY'</span>,
+  context: { missing: [<span class="c-str">'NEON_API_KEY'</span>] },
+  suggestedFix:
+    <span class="c-str">'Set NEON_API_KEY before using the default adapter, '</span> +
+    <span class="c-str">'or call createNeonDatabaseAdapter({apiKey}) directly.'</span>,
+  docs: <span class="c-str">'https://openagentry.dev/errors/E_NEON_AUTH'</span>,
+});`;
+
+const installOutputCode = `<span class="c-com">Registered capabilities:</span>
+  llm:  llm-cli  (@openagentry/adapter-llm-cli)
+  wiki: wiki-fs (@openagentry/adapter-wiki-fs)
+
+<span class="c-com">Reserved categories: kv, cron, billing, push.</span>`;
+---
+
+<BaseLayout
+  title="openagentry — adapters for agentic systems"
+  description="Build AI agents that swap providers without rewriting the app on top. Open-source plumbing for hosts, databases, LLMs, wikis, repos, storage, email, and domains."
+>
+
+  <!-- ───────────────────────────── HERO ─────────────────────────────────── -->
+  <section class="hero">
+    <div class="shell hero__inner">
+      <div class="hero__lead">
+        <p class="stamp rise" style="animation-delay:60ms">
+          <span class="stamp__num stamp__num--cobalt">01</span>
+          Volume i · Open source
+        </p>
+
+        <h1 class="hero__title display rise" style="animation-delay:160ms">
+          Swap<br />
+          <span class="hero__title-em">providers</span><br />
+          not&nbsp;code.
+        </h1>
+
+        <p class="hero__sub rise" style="animation-delay:340ms">
+          OpenAgentry is the plumbing for AI agents that aren't welded
+          to one vendor. Change the language model, the database, the
+          host, or the email service later — without rewriting the app
+          on top. Thirteen open-source adapters today.
+        </p>
+
+        <div class="chip-row hero__cta rise" style="animation-delay:520ms">
+          <code class="chip">npm install @openagentry/cli</code>
+          <a href="#story" class="btn btn--ghost">What is this?</a>
+        </div>
+
+        <ul class="hero__pills rise" style="animation-delay:680ms">
+          {adapterCategories.map((c) => (
+            <li class="hero__pill" style={`background-color: ${catColorVar[c]}`}>{c}</li>
+          ))}
+        </ul>
+      </div>
+
+      <aside class="hero__patch rise" style="animation-delay:240ms">
+        <PatchBay />
+      </aside>
+    </div>
+  </section>
+
+  <hr class="rule rule--thick" />
+
+  <!-- ─────────────────────── PLAIN-LANGUAGE STORY ─────────────────────── -->
+  <section class="story" id="story">
+    <div class="shell story__inner">
+      <header class="story__head">
+        <p class="stamp">
+          <span class="stamp__num stamp__num--vermillion">02</span>
+          Plain language
+        </p>
+        <h2 class="story__title display">
+          Most AI agents are<br />welded to one vendor.<br />
+          <span class="story__title-em">This unwelds them.</span>
+        </h2>
+      </header>
+
+      <div class="story__grid">
+        <div class="story__prose">
+          <p class="story__lead">
+            Imagine your team's chatbot uses Claude. Tomorrow you want to try
+            Gemini — for cost, for privacy, for a feature one provider has
+            and the other doesn't. Right now, that means a developer
+            <strong>rewrites the parts of the app that talk to the AI.</strong>
+          </p>
+          <p class="story__lead">
+            OpenAgentry separates <em>what</em> the app asks for from
+            <em>who</em> answers. The app asks for "the LLM." The framework
+            hands it whichever one you've configured. Swap providers
+            without breaking anything that depends on them.
+          </p>
+          <p class="story__lead">
+            Same idea for the rest of the stack — database, file storage,
+            email, hosting. Each is a category with several interchangeable
+            providers behind it. Lock-in becomes a config decision, not a
+            commitment baked into your code.
+          </p>
+        </div>
+
+        <aside class="story__visual">
+          <article class="story__card story__card--before">
+            <header>
+              <span class="story__card-label">Before</span>
+            </header>
+            <div class="story__diagram">
+              <div class="story__node story__node--app">your app</div>
+              <svg class="story__arrow" viewBox="0 0 100 30" aria-hidden="true">
+                <line x1="2" y1="15" x2="92" y2="15" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 6" />
+                <path d="M 86 8 L 96 15 L 86 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" />
+              </svg>
+              <div class="story__node story__node--locked">Claude</div>
+            </div>
+            <p class="story__card-cap">Hard-wired. Switching means a rewrite.</p>
+          </article>
+
+          <article class="story__card story__card--after">
+            <header>
+              <span class="story__card-label story__card-label--after">After</span>
+            </header>
+            <div class="story__diagram">
+              <div class="story__node story__node--app">your app</div>
+              <svg class="story__arrow story__arrow--after" viewBox="0 0 100 30" aria-hidden="true">
+                <line x1="2" y1="15" x2="92" y2="15" stroke="currentColor" stroke-width="2.5" />
+                <path d="M 86 8 L 96 15 L 86 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" />
+              </svg>
+              <div class="story__node story__node--cat">"the LLM"</div>
+            </div>
+            <ul class="story__providers">
+              <li class="story__provider"><span class="story__provider-dot" style="background:var(--c-llm)"></span>Claude</li>
+              <li class="story__provider"><span class="story__provider-dot" style="background:var(--c-llm)"></span>Gemini</li>
+              <li class="story__provider"><span class="story__provider-dot" style="background:var(--c-llm)"></span>OpenAI</li>
+              <li class="story__provider"><span class="story__provider-dot" style="background:var(--c-llm)"></span>OpenRouter</li>
+              <li class="story__provider story__provider--alt"><span class="story__provider-dot" style="background:var(--c-llm)"></span>your own model</li>
+            </ul>
+            <p class="story__card-cap">Switching is a config change. App code stays put.</p>
+          </article>
+        </aside>
+      </div>
+
+      <div class="story__split">
+        <div class="story__split-cell story__split-cell--cobalt">
+          <p class="story__split-eyebrow mono">For developers</p>
+          <p class="story__split-body">
+            Each category is a small TypeScript interface in
+            <code class="mono">@openagentry/core</code>. Each provider is
+            an npm package whose default export satisfies it. <a class="story__split-link" href="#shape">See the contract →</a>
+          </p>
+        </div>
+        <div class="story__split-cell story__split-cell--vermillion">
+          <p class="story__split-eyebrow mono">For everyone else</p>
+          <p class="story__split-body">
+            The take-away: agents built on OpenAgentry can change AI
+            providers, databases, or hosts <em>after</em> they ship —
+            without a rewrite. That changes what kind of provider lock-in
+            your team accepts up front.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- ─────────────────────── WHAT'S A CATEGORY ─────────────────────────── -->
+  <section class="explain" id="shape">
+    <div class="shell explain__inner">
+      <header class="explain__head">
+        <p class="stamp">
+          <span class="stamp__num">03</span>
+          The shape, in code
+        </p>
+        <h2 class="explain__title display">A category is a contract.<br />An adapter is an answer.</h2>
+      </header>
+
+      <div class="explain__grid">
+        <article class="explain__col">
+          <p class="explain__col-tag">Contract · @openagentry/core</p>
+          <p class="explain__lead">
+            Each category is a small TypeScript interface. Methods are total —
+            every failure throws a structured <code class="mono">AgentryError</code>
+            with a stable code, a phase, and a suggested fix.
+          </p>
+          <pre class="code-block"><code set:html={contractCode}></code></pre>
+        </article>
+
+        <article class="explain__col">
+          <p class="explain__col-tag explain__col-tag--alt">Answer · @openagentry/adapter-db-neon</p>
+          <p class="explain__lead">
+            An adapter is an npm package whose default export satisfies the
+            contract. The CLI loads it via the package's manifest block and
+            registers it. Swap providers without touching call sites.
+          </p>
+          <pre class="code-block"><code set:html={adapterCode}></code></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- ──────────────────────── CATEGORY MATRIX ───────────────────────────── -->
+  <section class="matrix">
+    <div class="shell matrix__inner">
+      <header class="matrix__head">
+        <p class="stamp">
+          <span class="stamp__num stamp__num--saffron">04</span>
+          The catalog
+        </p>
+        <h2 class="matrix__title display">All {adapterCategories.length} categories.<br />All {totalAdapters} concrete adapters. Today.</h2>
+      </header>
+
+      <ol class="matrix__grid">
+        {adapterCategories.map((cat: AdapterCategory) => {
+          const list = byCat[cat];
+          return (
+            <li class="matrix__cell" style={`--cell-color: ${catColorVar[cat]}`}>
+              <header class="matrix__cell-head">
+                <Bullet category={cat} size="lg" />
+                <h3 class="matrix__cell-name display">{cat}</h3>
+                <span class="matrix__cell-count mono">{list.length} adapter{list.length === 1 ? '' : 's'}</span>
+              </header>
+              <p class="matrix__cell-blurb">{categoryDescriptions[cat]}</p>
+              <ul class="matrix__cell-adps">
+                {list.map((a) => (
+                  <li>
+                    <a href={`/adapters/${a.id}`} class="matrix__adp-link">
+                      <span class="matrix__adp-id mono">{a.id}</span>
+                      <span class="matrix__adp-prov">{a.provider}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+
+      <ol class="matrix__reserved">
+        <li class="matrix__reserved-label mono">Reserved · No contract drafted yet:</li>
+        {reservedCategories.map((cat) => (
+          <li class="matrix__reserved-cell">
+            <h4 class="matrix__reserved-name display">{cat}</h4>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <ServiceBoard />
+
+  <!-- ───────────────────── ERRORS ARE FIRST-CLASS ───────────────────────── -->
+  <section class="errors">
+    <div class="shell errors__inner">
+      <header class="errors__head">
+        <p class="stamp">
+          <span class="stamp__num stamp__num--vermillion">05</span>
+          Failure modes
+        </p>
+        <h2 class="errors__title display">Every failure is structured.</h2>
+        <p class="errors__sub">
+          When an agent recovers from its own mistakes, the error <em>is</em> the API.
+          Every adapter throws an <code class="mono">AgentryError</code> with a stable code,
+          a phase, a one-line suggested fix, and a docs URL —
+          including the page you're on right now.
+        </p>
+      </header>
+
+      <div class="errors__grid">
+        <pre class="code-block errors__example"><code set:html={errorExampleCode}></code></pre>
+
+        <ol class="errors__list">
+          <li class="errors__item">
+            <span class="errors__num"><span class="stamp__num">i</span></span>
+            <p><strong>Codes are stable.</strong> Pattern <code class="mono">E_&lt;ADAPTER&gt;_&lt;KIND&gt;</code> — never renamed across minor versions.</p>
+          </li>
+          <li class="errors__item">
+            <span class="errors__num"><span class="stamp__num">ii</span></span>
+            <p><strong>Suggested fixes are concrete.</strong> An LLM should be able to recover without asking.</p>
+          </li>
+          <li class="errors__item">
+            <span class="errors__num"><span class="stamp__num">iii</span></span>
+            <p><strong>Context never leaks secrets.</strong> Missing vars are listed by name, never value.</p>
+          </li>
+          <li class="errors__item">
+            <span class="errors__num"><span class="stamp__num">iv</span></span>
+            <p><strong>Every code resolves to a docs page.</strong> <a class="link" href="/errors">Browse the catalog</a>.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- ─────────────────────── INSTALL / GET STARTED ──────────────────────── -->
+  <section class="install">
+    <div class="shell install__inner">
+      <header class="install__head">
+        <p class="stamp">
+          <span class="stamp__num">06</span>
+          Operating manual
+        </p>
+        <h2 class="install__title display">Three commands.</h2>
+      </header>
+
+      <ol class="install__steps">
+        <li class="install__step">
+          <header>
+            <span class="install__step-num mono">01</span>
+            <h3 class="install__step-title display-light">Install the CLI &amp; the adapters you want.</h3>
+          </header>
+          <code class="chip">npm i @openagentry/cli @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs</code>
+        </li>
+
+        <li class="install__step">
+          <header>
+            <span class="install__step-num mono">02</span>
+            <h3 class="install__step-title display-light">Initialise a workspace.</h3>
+          </header>
+          <code class="chip">npx agentry init @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs</code>
+          <p class="install__step-note">
+            Creates <code class="mono">.agentry/workspace.json</code>. Pass <code class="mono">--force</code> to overwrite.
+          </p>
+        </li>
+
+        <li class="install__step">
+          <header>
+            <span class="install__step-num mono">03</span>
+            <h3 class="install__step-title display-light">Confirm what loaded.</h3>
+          </header>
+          <code class="chip">npx agentry capabilities</code>
+          <pre class="code-block install__output"><code set:html={installOutputCode}></code></pre>
+        </li>
+      </ol>
+
+      <p class="install__next">
+        From there, <code class="mono">import &#123; useAdapter &#125; from '@openagentry/core'</code>
+        in any file. <a href="/docs/getting-started" class="link">Walkthrough →</a>
+      </p>
+    </div>
+  </section>
+
+</BaseLayout>
+
+<style>
+  /* ────────────────────────────── HERO ────────────────────────────────── */
+  .hero {
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-12);
+  }
+  .hero__inner {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: var(--space-12);
+    align-items: start;
+  }
+  .hero__title {
+    font-size: var(--fs-mega);
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-6);
+  }
+  .hero__title-em {
+    color: var(--vermillion);
+  }
+  .hero__sub {
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    color: var(--ink-soft);
+    line-height: 1.5;
+    max-width: 42ch;
+    margin-bottom: var(--space-6);
+  }
+  .hero__cta {
+    margin-bottom: var(--space-8);
+  }
+
+  .hero__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .hero__pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.5em 0.9em;
+    color: white;
+    font-weight: 600;
+  }
+
+  .hero__patch {
+    align-self: start;
+    position: sticky;
+    top: 100px;
+  }
+
+  @media (max-width: 1100px) {
+    .hero__inner { grid-template-columns: 1fr; }
+    .hero__patch { position: static; max-width: 580px; margin-top: var(--space-6); }
+  }
+
+  /* ────────────────────────────── STORY ───────────────────────────────── */
+  .story {
+    padding-block: var(--space-12);
+  }
+  .story__head {
+    margin-bottom: var(--space-10);
+    max-width: 70ch;
+  }
+  .story__title {
+    font-size: var(--fs-h1);
+    margin-top: var(--space-4);
+  }
+  .story__title-em {
+    color: var(--vermillion);
+  }
+
+  .story__grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: var(--space-10);
+    align-items: start;
+    margin-bottom: var(--space-10);
+  }
+  .story__prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .story__lead {
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 56ch;
+  }
+  .story__lead em { font-style: italic; color: var(--ink); }
+  .story__lead strong { color: var(--ink); font-weight: 700; }
+
+  .story__visual {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .story__card {
+    background-color: var(--bg);
+    border: 2px solid var(--ink);
+    padding: var(--space-5) var(--space-5) var(--space-4);
+  }
+  .story__card--before {
+    border-color: var(--ink-mute);
+    background-color: var(--bg-alt);
+  }
+  .story__card--after {
+    background-color: var(--bg);
+  }
+  .story__card-label {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    background-color: var(--ink);
+    color: var(--bg);
+    padding: 0.4em 0.7em;
+    margin-bottom: var(--space-4);
+    font-weight: 600;
+  }
+  .story__card-label--after {
+    background-color: var(--cobalt);
+  }
+  .story__diagram {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .story__node {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7em 1em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    border: 2px solid var(--ink);
+    background: var(--bg);
+    flex: 1;
+    text-align: center;
+  }
+  .story__node--app {
+    background-color: var(--saffron);
+  }
+  .story__node--locked {
+    background-color: var(--ink);
+    color: var(--bg);
+  }
+  .story__node--cat {
+    background-color: var(--cobalt);
+    color: var(--bg);
+  }
+  .story__arrow {
+    width: 80px;
+    height: 24px;
+    color: var(--ink-mute);
+    flex: none;
+  }
+  .story__arrow--after {
+    color: var(--cobalt);
+  }
+  .story__providers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--rule);
+    margin-bottom: var(--space-3);
+  }
+  .story__provider {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .story__provider--alt { color: var(--ink-mute); font-style: italic; }
+  .story__provider-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .story__card-cap {
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    font-style: italic;
+    border-top: 1px dotted var(--rule);
+    padding-top: var(--space-3);
+  }
+
+  .story__split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 2px solid var(--ink);
+    margin-top: var(--space-8);
+  }
+  .story__split-cell {
+    padding: var(--space-5) var(--space-6);
+    color: var(--bg);
+  }
+  .story__split-cell--cobalt { background-color: var(--cobalt); }
+  .story__split-cell--vermillion { background-color: var(--vermillion); }
+  .story__split-eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bg);
+    opacity: 0.85;
+    margin-bottom: var(--space-3);
+  }
+  .story__split-body {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: var(--bg);
+    max-width: 44ch;
+  }
+  .story__split-body code {
+    background-color: rgba(255,255,255,0.18);
+    padding: 0.05em 0.35em;
+    border-radius: 2px;
+  }
+  .story__split-body em { font-style: italic; }
+  .story__split-link {
+    color: var(--bg);
+    border-bottom: 2px solid currentColor;
+    font-weight: 700;
+  }
+
+  @media (max-width: 980px) {
+    .story__grid { grid-template-columns: 1fr; gap: var(--space-8); }
+    .story__split { grid-template-columns: 1fr; }
+  }
+
+  /* ───────────────────────────── EXPLAIN ──────────────────────────────── */
+  .explain { padding-block: var(--space-12); }
+  .explain__head { margin-bottom: var(--space-8); max-width: 70ch; }
+  .explain__title {
+    font-size: var(--fs-h1);
+    margin-top: var(--space-4);
+  }
+  .explain__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-8);
+  }
+  .explain__col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .explain__col-tag {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    padding: 0.4em 0.8em;
+    background-color: var(--cobalt);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .explain__col-tag--alt { background-color: var(--vermillion); }
+  .explain__lead {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .explain__lead code {
+    font-family: var(--font-mono);
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+  @media (max-width: 880px) {
+    .explain__grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  }
+
+  /* ───────────────────────────── MATRIX ───────────────────────────────── */
+  .matrix { padding-block: var(--space-12); }
+  .matrix__head {
+    margin-bottom: var(--space-10);
+    max-width: 70ch;
+  }
+  .matrix__title {
+    font-size: var(--fs-h1);
+    margin-top: var(--space-4);
+  }
+
+  .matrix__grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+  }
+  .matrix__cell {
+    background-color: var(--bg);
+    border: 2px solid var(--ink);
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 240px;
+    position: relative;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .matrix__cell::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px;
+    width: 12px;
+    height: 100%;
+    background-color: var(--cell-color, var(--ink));
+    transition: width 200ms ease;
+  }
+  .matrix__cell:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 0 var(--ink);
+  }
+  .matrix__cell:hover::before { width: 16px; }
+  .matrix__cell-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-left: 14px;
+  }
+  .matrix__cell-name {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .matrix__cell-count {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+  }
+  .matrix__cell-blurb {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    padding-left: 14px;
+    line-height: 1.5;
+  }
+  .matrix__cell-adps {
+    list-style: none;
+    border-top: 1px solid var(--rule);
+    padding-top: var(--space-3);
+    margin-top: auto;
+    margin-left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .matrix__adp-link {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+    transition: border-color 160ms ease;
+  }
+  .matrix__adp-link:hover {
+    border-color: var(--cell-color, var(--ink));
+  }
+  .matrix__adp-id {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .matrix__adp-prov {
+    font-size: 0.85rem;
+    color: var(--ink-mute);
+    text-align: right;
+  }
+
+  .matrix__reserved {
+    list-style: none;
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    padding-top: var(--space-5);
+    border-top: 1px dashed var(--rule);
+  }
+  .matrix__reserved-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-mute);
+    margin-right: var(--space-3);
+  }
+  .matrix__reserved-cell {
+    border: 1.5px dashed var(--ink-mute);
+    padding: 0.4em 0.85em;
+  }
+  .matrix__reserved-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink-mute);
+  }
+
+  @media (max-width: 1000px) {
+    .matrix__grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .matrix__grid { grid-template-columns: 1fr; }
+  }
+
+  /* ───────────────────────────── ERRORS ───────────────────────────────── */
+  .errors { padding-block: var(--space-12); }
+  .errors__head { margin-bottom: var(--space-8); max-width: 70ch; }
+  .errors__title {
+    font-size: var(--fs-h1);
+    margin-top: var(--space-4);
+  }
+  .errors__sub {
+    margin-top: var(--space-4);
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .errors__sub em { font-style: italic; color: var(--ink); }
+  .errors__sub code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+  .errors__grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+  .errors__example {
+    box-shadow: 8px 8px 0 0 var(--vermillion);
+  }
+  .errors__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .errors__item {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px dotted var(--rule);
+  }
+  .errors__item:last-child { border: none; }
+  .errors__num .stamp__num {
+    background-color: var(--vermillion);
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.85rem;
+  }
+  .errors__list strong {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.1rem;
+    display: inline-block;
+    margin-right: 0.4em;
+  }
+  @media (max-width: 980px) {
+    .errors__grid { grid-template-columns: 1fr; }
+  }
+
+  /* ───────────────────────────── INSTALL ──────────────────────────────── */
+  .install { padding-block: var(--space-12); }
+  .install__head { margin-bottom: var(--space-8); max-width: 70ch; }
+  .install__title {
+    font-size: var(--fs-h1);
+    margin-top: var(--space-4);
+  }
+  .install__steps {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+  }
+  .install__step {
+    background-color: var(--bg);
+    border: 2px solid var(--ink);
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    position: relative;
+  }
+  .install__step header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+  .install__step-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--saffron);
+    line-height: 1;
+    -webkit-text-stroke: 1.5px var(--ink);
+  }
+  .install__step-title {
+    font-size: 1.3rem;
+    line-height: 1.1;
+  }
+  .install__step .chip {
+    align-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .install__step-note {
+    font-size: 0.85rem;
+    color: var(--ink-mute);
+  }
+  .install__step-note code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    color: var(--ink);
+  }
+  .install__output {
+    font-size: 0.78rem;
+    box-shadow: none;
+  }
+  .install__next {
+    margin-top: var(--space-6);
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+  .install__next code {
+    background-color: var(--bg-alt);
+    padding: 0.1em 0.4em;
+    font-size: 0.9em;
+  }
+  @media (max-width: 980px) {
+    .install__steps { grid-template-columns: 1fr; }
+  }
+</style>

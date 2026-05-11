@@ -1,0 +1,375 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { adapters, type Adapter, categoryDescriptions } from '@/data/adapters.ts';
+import { errorCodes } from '@/data/error-codes.ts';
+
+export function getStaticPaths() {
+  return adapters.map((a) => ({
+    params: { slug: a.id },
+    props: { adapter: a },
+  }));
+}
+
+interface Props {
+  adapter: Adapter;
+}
+
+const { adapter } = Astro.props;
+const npmUrl = `https://www.npmjs.com/package/${adapter.package}`;
+const adapterErrors = errorCodes.filter((e) => e.package === adapter.package);
+const capabilityEntries = Object.entries(adapter.capabilities);
+
+const installCode = `<span class="c-com"># Install</span>
+$ npm install ${adapter.package}
+
+<span class="c-com"># Or in a workspace registered with the CLI</span>
+$ npx agentry init ${adapter.package}`;
+
+const importCode = `<span class="c-key">import</span> default_ <span class="c-key">from</span> <span class="c-str">'${adapter.package}'</span>;
+<span class="c-com">// → ${adapter.category}Adapter — category: '${adapter.category}', id: '${adapter.id}'</span>`;
+---
+
+<BaseLayout title={`${adapter.id} — openagentry adapter`} description={adapter.blurb}>
+  <section class="ad">
+    <div class="shell ad__inner">
+      <nav class="ad__crumbs mono">
+        <a class="ad__crumb" href="/adapters">adapters</a>
+        <span class="ad__sep" aria-hidden="true">/</span>
+        <span class="ad__sep" aria-hidden="true">{adapter.category}</span>
+        <span class="ad__sep" aria-hidden="true">/</span>
+        <span class="ad__crumb-current">{adapter.id}</span>
+      </nav>
+
+      <header class="ad__head">
+        <p class="section-num">{adapter.category.toUpperCase()} · Adapter</p>
+        <h1 class="ad__title display">{adapter.id}</h1>
+        <p class="ad__provider serif-tight">via {adapter.provider}</p>
+        <p class="ad__blurb">{adapter.blurb}</p>
+        <div class="chip-row">
+          <code class="chip chip--no-prompt mono">{adapter.package}</code>
+          <a class="btn btn--ghost" href={npmUrl}>npm →</a>
+        </div>
+      </header>
+
+      <hr class="rule rule--double" />
+
+      <div class="ad__grid">
+        <div class="ad__main">
+          <section class="ad__section">
+            <p class="section-num">— · Install</p>
+            <h2 class="ad__h2 display">Use it</h2>
+            <pre class="code-block"><code set:html={installCode}></code></pre>
+          </section>
+
+          <section class="ad__section">
+            <p class="section-num">— · Default export</p>
+            <h2 class="ad__h2 display">Pattern: {adapter.pattern}</h2>
+            {adapter.pattern === 'lazy' ? (
+              <p class="ad__body">
+                The default export is always a frozen <code class="mono">{adapter.category.toUpperCase()}Adapter</code>
+                with static <code class="mono">category</code> + <code class="mono">id</code>. Methods read env on
+                first call and cache the underlying instance. Missing config produces an
+                <code class="mono">AgentryError</code> at the use-site, not at import.
+              </p>
+            ) : (
+              <p class="ad__body">
+                The default export is always a fully-instantiated adapter — env reads happen at
+                module load and have safe fallbacks. <code class="mono">import x from '{adapter.package}'</code>
+                gives you a working adapter immediately.
+              </p>
+            )}
+            <pre class="code-block"><code set:html={importCode}></code></pre>
+          </section>
+
+          <section class="ad__section">
+            <p class="section-num">— · Environment</p>
+            <h2 class="ad__h2 display">Configuration</h2>
+            {adapter.envVars.length > 0 ? (
+              <table class="ad__envs">
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adapter.envVars.map((v, i) => (
+                    <tr>
+                      <td class="mono">{v}</td>
+                      <td>{i === 0 ? 'Required.' : 'Optional.'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p class="ad__body">No env vars required.</p>
+            )}
+            {adapter.notes ? <p class="ad__note">{adapter.notes}</p> : null}
+          </section>
+
+          <section class="ad__section">
+            <p class="section-num">— · Reported capabilities</p>
+            <h2 class="ad__h2 display">What the manifest says</h2>
+            <p class="ad__body">
+              <code class="mono">agentry capabilities --json</code> reports these flags from
+              the package's <code class="mono">openagentry.capabilities</code> manifest block.
+            </p>
+            <dl class="ad__caps">
+              {capabilityEntries.map(([k, v]) => (
+                <div class="ad__caps-row">
+                  <dt class="mono">{k}</dt>
+                  <dd class="mono">{String(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {adapterErrors.length > 0 ? (
+            <section class="ad__section">
+              <p class="section-num">— · Failure modes</p>
+              <h2 class="ad__h2 display">Error codes</h2>
+              <p class="ad__body">
+                {adapterErrors.length} stable code{adapterErrors.length === 1 ? '' : 's'} this adapter throws.
+                Each has a one-line resolution.
+              </p>
+              <ul class="ad__errors">
+                {adapterErrors.map((e) => (
+                  <li>
+                    <a href={`/errors/${e.code}`} class="ad__error">
+                      <code class="mono ad__error-code">{e.code}</code>
+                      <span class="ad__error-sum">{e.summary}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+
+        <aside class="ad__side">
+          <div class="ad__side-block">
+            <p class="eyebrow">At a glance</p>
+            <dl class="ad__side-meta">
+              <div><dt>Category</dt><dd class="mono">{adapter.category}</dd></div>
+              <div><dt>ID</dt><dd class="mono">{adapter.id}</dd></div>
+              <div><dt>Provider</dt><dd>{adapter.provider}</dd></div>
+              <div><dt>Pattern</dt><dd class="mono">{adapter.pattern}</dd></div>
+              <div><dt>Package</dt><dd class="mono ad__side-meta-pkg">{adapter.package}</dd></div>
+            </dl>
+          </div>
+
+          <div class="ad__side-block">
+            <p class="eyebrow">In context</p>
+            <p class="ad__side-blurb">{categoryDescriptions[adapter.category]}</p>
+            <a class="link mono ad__side-cat" href={`/adapters#${adapter.category}`}>
+              All {adapter.category} adapters →
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ad { padding-block: var(--space-8) var(--space-12); }
+  .ad__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .ad__crumb:hover { color: var(--vermillion); }
+  .ad__sep { margin: 0 0.6em; color: var(--rule); }
+  .ad__crumb-current { color: var(--ink); }
+
+  .ad__head {
+    margin-bottom: var(--space-8);
+    max-width: 70ch;
+  }
+  .ad__title {
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--vermillion);
+    margin: var(--space-3) 0 var(--space-2);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .ad__provider {
+    font-size: 1.4rem;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin-bottom: var(--space-4);
+  }
+  .ad__blurb {
+    font-size: 1.1rem;
+    color: var(--ink);
+    line-height: 1.55;
+    margin-bottom: var(--space-5);
+    max-width: 60ch;
+  }
+
+  .ad__grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--space-10);
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .ad__grid { grid-template-columns: 1fr; }
+  }
+
+  .ad__section {
+    padding-block: var(--space-8);
+    border-top: 1px dotted var(--rule);
+  }
+  .ad__section:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .ad__h2 {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1.05;
+  }
+  .ad__body {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin-bottom: var(--space-4);
+    max-width: 64ch;
+  }
+  .ad__body code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+  .ad__note {
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    font-style: italic;
+    border-left: 2px solid var(--vermillion);
+    padding-left: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .ad__envs {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--ink);
+    font-size: 0.9rem;
+  }
+  .ad__envs th, .ad__envs td {
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+  .ad__envs th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    background-color: var(--bg-alt);
+    border-bottom: 1px solid var(--ink);
+  }
+  .ad__envs tr:last-child td { border-bottom: 0; }
+
+  .ad__caps {
+    border-top: 1px solid var(--rule);
+    margin-top: var(--space-4);
+  }
+  .ad__caps-row {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: 1px dotted var(--rule);
+    font-size: 0.9rem;
+  }
+  .ad__caps-row dt { color: var(--ink-soft); }
+  .ad__caps-row dd { color: var(--ink); }
+
+  .ad__errors {
+    list-style: none;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+    margin-top: var(--space-4);
+  }
+  .ad__error {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 2fr;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    transition: background-color 160ms ease;
+    align-items: baseline;
+  }
+  .ad__error:hover { background-color: var(--bg-alt); }
+  .ad__error-code { font-size: 0.85rem; color: var(--vermillion); }
+  .ad__error-sum { font-size: 0.9rem; color: var(--ink-soft); }
+  @media (max-width: 720px) {
+    .ad__error { grid-template-columns: 1fr; gap: var(--space-1); }
+  }
+
+  /* ── Side rail ──────────────────────────────────────────────────────── */
+  .ad__side {
+    position: sticky;
+    top: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  @media (max-width: 980px) {
+    .ad__side { position: static; }
+  }
+  .ad__side-block {
+    border: 1px solid var(--ink);
+    background-color: var(--bg-alt);
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+  .ad__side-block .eyebrow {
+    margin-bottom: var(--space-3);
+    color: var(--vermillion);
+  }
+  .ad__side-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .ad__side-meta > div {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: var(--space-3);
+    font-size: 0.85rem;
+    align-items: baseline;
+    border-bottom: 1px dotted var(--rule);
+    padding-bottom: var(--space-2);
+  }
+  .ad__side-meta > div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .ad__side-meta dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .ad__side-meta dd { color: var(--ink); word-break: break-word; }
+  .ad__side-meta-pkg { font-size: 0.78rem; }
+  .ad__side-blurb {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin-bottom: var(--space-3);
+  }
+  .ad__side-cat {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--vermillion);
+  }
+</style>

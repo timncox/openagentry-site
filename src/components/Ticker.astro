@@ -1,0 +1,75 @@
+---
+/**
+ * Top ticker strip — like a transit information board running across the
+ * top of the page. Loops on a CSS marquee.
+ */
+const items: { label: string; tone?: 'cobalt' | 'vermillion' | 'saffron' | 'mint' }[] = [
+  { label: 'NOW BOARDING · @openagentry/cli@0.1.0-alpha.4', tone: 'mint' },
+  { label: 'NEW · agentry init', tone: 'vermillion' },
+  { label: '13 ADAPTERS · 9 LINES · 71 ERROR CODES', tone: 'cobalt' },
+  { label: 'PLAN R · KV CONTRACT · IN DESIGN', tone: 'saffron' },
+  { label: 'OPEN SOURCE · APACHE-2.0 · MADE IN NYC', tone: 'cobalt' },
+  { label: 'EXPRESS SERVICE TO /docs', tone: 'vermillion' },
+];
+---
+
+<aside class="ticker" aria-label="Project status ticker">
+  <div class="ticker__rail" aria-hidden="false">
+    <div class="ticker__track">
+      {[...items, ...items, ...items].map((it) => (
+        <span class={`ticker__item ${it.tone ? `ticker__item--${it.tone}` : ''}`}>
+          {it.label}
+        </span>
+      ))}
+    </div>
+  </div>
+</aside>
+
+<style>
+  .ticker {
+    background-color: var(--ink);
+    border-bottom: 2px solid var(--ink);
+    overflow: hidden;
+  }
+  .ticker__rail {
+    overflow: hidden;
+    position: relative;
+  }
+  .ticker__track {
+    display: inline-flex;
+    gap: 2.5rem;
+    padding-block: 0.55rem;
+    white-space: nowrap;
+    animation: ticker-scroll 50s linear infinite;
+  }
+  .ticker__item {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bg);
+    flex: none;
+    position: relative;
+    padding-left: 1.2rem;
+  }
+  .ticker__item::before {
+    content: '●';
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--ink-mute);
+  }
+  .ticker__item--cobalt::before { color: var(--cobalt); }
+  .ticker__item--vermillion::before { color: var(--vermillion); }
+  .ticker__item--saffron::before { color: var(--saffron); }
+  .ticker__item--mint::before { color: #4ade80; }
+
+  @keyframes ticker-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-33.333%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker__track { animation: none; }
+  }
+</style>

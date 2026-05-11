@@ -1,0 +1,153 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { adapters, adapterCategories } from '@/data/adapters.ts';
+import { errorCodes } from '@/data/error-codes.ts';
+---
+
+<BaseLayout
+  title="Docs — openagentry"
+  description="Documentation for OpenAgentry: getting started, contracts, the CLI, and per-adapter references."
+>
+  <section class="docs">
+    <div class="shell docs__inner">
+      <header class="docs__head">
+        <p class="section-num">— · Volume i</p>
+        <h1 class="docs__title display">Docs</h1>
+        <p class="docs__lead">
+          A small framework wants a small docs site. Start with the walkthrough,
+          read about the contracts, then reach for the per-adapter references.
+        </p>
+      </header>
+
+      <ol class="docs__sections">
+        <li class="docs__sec">
+          <header class="docs__sec-head">
+            <span class="mono docs__sec-num">§01</span>
+            <h2 class="docs__sec-name display">Getting started</h2>
+          </header>
+          <p class="docs__sec-blurb">
+            Install the CLI, register adapters, run your first composition.
+          </p>
+          <a href="/docs/getting-started" class="link mono docs__sec-cta">Walkthrough →</a>
+        </li>
+
+        <li class="docs__sec">
+          <header class="docs__sec-head">
+            <span class="mono docs__sec-num">§02</span>
+            <h2 class="docs__sec-name display">Concepts</h2>
+          </header>
+          <p class="docs__sec-blurb">
+            Categories. Adapters. The plugin loader. The lazy-default convention.
+            How <code class="mono">@openagentry/core</code> resolves an adapter
+            at runtime.
+          </p>
+          <a href="/docs/concepts" class="link mono docs__sec-cta">Read concepts →</a>
+        </li>
+
+        <li class="docs__sec">
+          <header class="docs__sec-head">
+            <span class="mono docs__sec-num">§03</span>
+            <h2 class="docs__sec-name display">CLI reference</h2>
+          </header>
+          <p class="docs__sec-blurb">
+            <code class="mono">init</code>, <code class="mono">capabilities</code>,
+            <code class="mono">list</code>, <code class="mono">doctor</code>,
+            <code class="mono">version</code>. Five commands; pristine
+            <code class="mono">--json</code> mode on every one.
+          </p>
+          <a href="/docs/cli" class="link mono docs__sec-cta">CLI reference →</a>
+        </li>
+
+        <li class="docs__sec">
+          <header class="docs__sec-head">
+            <span class="mono docs__sec-num">§04</span>
+            <h2 class="docs__sec-name display">Adapters</h2>
+          </header>
+          <p class="docs__sec-blurb">
+            Per-adapter pages: install, configuration, capabilities, error codes.
+            <strong>{adapters.length}</strong> concrete across <strong>{adapterCategories.length}</strong> categories.
+          </p>
+          <a href="/adapters" class="link mono docs__sec-cta">All adapters →</a>
+        </li>
+
+        <li class="docs__sec">
+          <header class="docs__sec-head">
+            <span class="mono docs__sec-num">§05</span>
+            <h2 class="docs__sec-name display">Error codes</h2>
+          </header>
+          <p class="docs__sec-blurb">
+            Every <code class="mono">E_*</code> code an adapter can throw — with a
+            one-line summary and a concrete fix.
+            <strong>{errorCodes.length}</strong> codes across all packages.
+          </p>
+          <a href="/errors" class="link mono docs__sec-cta">Error catalog →</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .docs { padding-block: var(--space-10) var(--space-12); }
+  .docs__head { max-width: 64ch; margin-bottom: var(--space-10); }
+  .docs__title {
+    font-size: var(--fs-h1);
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+  }
+  .docs__lead { font-size: 1.1rem; color: var(--ink-soft); }
+
+  .docs__sections {
+    list-style: none;
+    border-top: 1px solid var(--ink);
+  }
+  .docs__sec {
+    border-bottom: 1px solid var(--ink);
+    padding: var(--space-6) 0;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: var(--space-5);
+    align-items: baseline;
+    transition: background-color 200ms ease;
+  }
+  .docs__sec:hover {
+    background-color: var(--bg-alt);
+  }
+  .docs__sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+  .docs__sec-num {
+    color: var(--vermillion);
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+  }
+  .docs__sec-name {
+    font-size: 1.8rem;
+    font-variation-settings: 'opsz' 100, 'SOFT' 30;
+    line-height: 1;
+  }
+  .docs__sec-blurb {
+    font-size: 1rem;
+    color: var(--ink-soft);
+    max-width: 60ch;
+    line-height: 1.55;
+  }
+  .docs__sec-blurb code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.9em;
+    color: var(--ink);
+  }
+  .docs__sec-cta {
+    text-align: right;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  @media (max-width: 880px) {
+    .docs__sec { grid-template-columns: 1fr; }
+    .docs__sec-cta { text-align: left; }
+  }
+</style>
