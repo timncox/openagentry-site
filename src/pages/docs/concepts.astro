@@ -1,0 +1,256 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const contractCode = `<span class="c-com">// @openagentry/core — categories are TypeScript interfaces.</span>
+<span class="c-key">export interface</span> <span class="c-fn">DatabaseAdapter</span> {
+  <span class="c-key">readonly</span> category: <span class="c-str">'db'</span>;
+  <span class="c-key">readonly</span> id: <span class="c-key">string</span>;
+  createInstance(opts): <span class="c-fn">Promise</span>&lt;DatabaseInstance&gt;;
+  destroyInstance(i, confirm): <span class="c-fn">Promise</span>&lt;<span class="c-key">void</span>&gt;;
+  connectionString(i, env): <span class="c-fn">Promise</span>&lt;<span class="c-key">string</span>&gt;;
+  exportState(i): <span class="c-fn">Promise</span>&lt;DatabaseStateBundle&gt;;
+  importState(b): <span class="c-fn">Promise</span>&lt;DatabaseInstance&gt;;
+}`;
+
+const adapterCode = `<span class="c-com">// @openagentry/adapter-db-neon — an adapter is an npm package whose</span>
+<span class="c-com">// default export satisfies the category interface.</span>
+<span class="c-key">import</span> db <span class="c-key">from</span> <span class="c-str">'@openagentry/adapter-db-neon'</span>;
+<span class="c-com">// → DatabaseAdapter — category: 'db', id: 'neon'</span>
+
+<span class="c-key">await</span> db.<span class="c-fn">createInstance</span>({ name: <span class="c-str">'app-prod'</span>, region: <span class="c-str">'aws-us-east-1'</span>, engine: <span class="c-str">'postgres'</span> });`;
+
+const workspaceJson = `<span class="c-com">// .agentry/workspace.json</span>
+{
+  <span class="c-str">"plugins"</span>: [
+    <span class="c-str">"@openagentry/adapter-llm-cli"</span>,
+    <span class="c-str">"@openagentry/adapter-llm-aigateway"</span>,
+    <span class="c-str">"@openagentry/adapter-wiki-fs"</span>
+  ],
+  <span class="c-str">"defaultEnv"</span>: <span class="c-str">"dev"</span>
+}`;
+
+const lazyCode = `<span class="c-com">// adapter-db-neon: the default export is a frozen shape.</span>
+<span class="c-com">// Calling a method reads NEON_API_KEY on first use.</span>
+<span class="c-key">import</span> db <span class="c-key">from</span> <span class="c-str">'@openagentry/adapter-db-neon'</span>;
+<span class="c-com">// → DatabaseAdapter — works to import without env set.</span>
+
+<span class="c-key">await</span> db.<span class="c-fn">createInstance</span>({ name: <span class="c-str">'app'</span>, ... });
+<span class="c-com">// → throws AgentryError({ code: 'E_NEON_AUTH', ... }) if NEON_API_KEY is missing.</span>`;
+
+const resolveCode = `<span class="c-com">// app.ts — useAdapter returns whichever adapter was registered last</span>
+<span class="c-com">// for the category. With three llm adapters declared, the last one wins.</span>
+<span class="c-key">import</span> { useAdapter } <span class="c-key">from</span> <span class="c-str">'@openagentry/core'</span>;
+
+<span class="c-key">const</span> llm = useAdapter(<span class="c-str">'llm'</span>);
+<span class="c-com">// → llm-aigateway, the last entry in workspace.json's plugins array</span>
+
+<span class="c-com">// Reorder workspace.json to switch defaults — no app code change.</span>`;
+
+const concepts = [
+  {
+    n: '01',
+    name: 'Categories',
+    blurb:
+      'A category is a small TypeScript interface in @openagentry/core. host, db, auth, llm, wiki, repo, storage, email, domain are the v0 categories.',
+    code: contractCode,
+    note: 'Methods are total. Every failure throws a structured AgentryError with a stable code, a phase, and a one-line suggestedFix.',
+  },
+  {
+    n: '02',
+    name: 'Adapters',
+    blurb:
+      'An adapter is an npm package whose default export satisfies a category interface. Adapter packages also declare an openagentry manifest block (type, category, id, capabilities, envVars, protocolVersion).',
+    code: adapterCode,
+    note: 'The CLI reads the manifest at registration time. It never imports anything from the package beyond the default export.',
+  },
+  {
+    n: '03',
+    name: 'The plugin loader',
+    blurb:
+      'The CLI reads .agentry/workspace.json, resolves each listed package from the workspace node_modules, validates its manifest, and registers its default export. Plugins are loaded in declaration order.',
+    code: workspaceJson,
+    note: 'Failures during load are collected, not thrown. agentry capabilities reports them under loadErrors so you can register what works and fix what doesn\'t.',
+  },
+  {
+    n: '04',
+    name: 'The lazy-default convention',
+    blurb:
+      'Most adapters use a lazy-default pattern: the default export is always a frozen object with category and id, but env reads happen on first method call. The package imports cleanly without env set; calls fail with a structured error at use-site.',
+    code: lazyCode,
+    note: 'Three adapters (auth-nextauth, llm-cli, wiki-fs) use eager-but-never-null because their env defaults always resolve to something. The construct-or-null pattern is gone.',
+  },
+  {
+    n: '05',
+    name: 'Resolution',
+    blurb:
+      'useAdapter(category) returns the last-registered adapter for that category. Multiple adapters in the same category are fine — change the default by reordering workspace.json. No app-code change.',
+    code: resolveCode,
+    note: 'agentry capabilities --json surfaces both the default (categories[cat]) and the full registered list (adaptersByCategory[cat]).',
+  },
+];
+---
+
+<BaseLayout
+  title="Concepts — openagentry"
+  description="Categories, adapters, the plugin loader, the lazy-default convention, and useAdapter resolution."
+>
+  <section class="cn">
+    <div class="shell cn__inner">
+      <nav class="cn__crumbs mono">
+        <a class="cn__crumb" href="/docs">docs</a>
+        <span class="cn__sep" aria-hidden="true">/</span>
+        <span class="cn__crumb-current">Concepts</span>
+      </nav>
+
+      <header class="cn__head">
+        <p class="section-num">§02 · Concepts</p>
+        <h1 class="cn__title display">Five ideas.</h1>
+        <p class="cn__lead serif-tight">
+          The model behind <code class="mono">useAdapter</code> — what a
+          category is, what an adapter is, how the loader resolves them, and
+          why your import never crashes for a missing env var.
+        </p>
+      </header>
+
+      <hr class="rule rule--double" />
+
+      <ol class="cn__list">
+        {concepts.map((c) => (
+          <li class="cn__item">
+            <header class="cn__item-head">
+              <span class="cn__item-n mono">{c.n}</span>
+              <h2 class="cn__item-name display">{c.name}</h2>
+            </header>
+            <p class="cn__item-blurb">{c.blurb}</p>
+            <pre class="code-block"><code set:html={c.code}></code></pre>
+            <p class="cn__item-note">{c.note}</p>
+          </li>
+        ))}
+      </ol>
+
+      <hr class="rule" />
+
+      <footer class="cn__next">
+        <p class="cn__next-eyebrow eyebrow">Next</p>
+        <ul class="cn__next-list">
+          <li><a class="link" href="/docs/cli">CLI reference →</a> all five commands.</li>
+          <li><a class="link" href="/adapters">Adapters →</a> the catalog of every published provider.</li>
+          <li><a class="link" href="/errors">Error codes →</a> every <code class="mono">E_*</code> code an adapter can throw.</li>
+        </ul>
+      </footer>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cn { padding-block: var(--space-8) var(--space-12); }
+
+  .cn__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .cn__crumb { border-bottom: 1px solid transparent; }
+  .cn__crumb:hover { color: var(--vermillion); border-color: var(--vermillion); }
+  .cn__sep { margin: 0 0.6em; color: var(--rule); }
+  .cn__crumb-current { color: var(--ink); }
+
+  .cn__head {
+    max-width: 70ch;
+    margin-bottom: var(--space-6);
+  }
+  .cn__title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+  }
+  .cn__lead {
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    color: var(--ink);
+    line-height: 1.5;
+    max-width: 60ch;
+  }
+  .cn__lead code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+
+  .cn__list {
+    list-style: none;
+  }
+  .cn__item {
+    padding-block: var(--space-7);
+    border-top: 1px dotted var(--rule);
+  }
+  .cn__item:first-child { border-top: 0; }
+  .cn__item-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+  .cn__item-n {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--cobalt);
+    line-height: 1;
+  }
+  .cn__item-name {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    line-height: 1;
+  }
+  .cn__item-blurb {
+    font-size: 1rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    max-width: 64ch;
+    margin-bottom: var(--space-4);
+  }
+  .cn__item-blurb code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+  .cn__item-note {
+    margin-top: var(--space-3);
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    line-height: 1.55;
+    max-width: 64ch;
+    border-left: 2px solid var(--rule);
+    padding-left: var(--space-3);
+  }
+  .cn__item-note code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+
+  .cn__next {
+    padding-top: var(--space-6);
+  }
+  .cn__next-eyebrow {
+    color: var(--cobalt);
+    margin-bottom: var(--space-3);
+  }
+  .cn__next-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: 1rem;
+    color: var(--ink-soft);
+  }
+  .cn__next-list code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+</style>

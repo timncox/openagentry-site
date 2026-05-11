@@ -1,0 +1,243 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const initOut = `<span class="c-com">$ npx agentry init @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs</span>
+created .agentry/workspace.json (2 plugins · defaultEnv: dev)`;
+
+const composeCode = `<span class="c-com">// app.ts</span>
+<span class="c-key">import</span> { useAdapter } <span class="c-key">from</span> <span class="c-str">'@openagentry/core'</span>;
+
+<span class="c-com">// "the LLM" — whichever adapter the workspace registered for the llm category.</span>
+<span class="c-key">const</span> llm = useAdapter(<span class="c-str">'llm'</span>);
+
+<span class="c-key">const</span> response = <span class="c-key">await</span> llm.<span class="c-fn">generate</span>({
+  prompt: <span class="c-str">'Write me a haiku about adapters.'</span>,
+  maxTokens: <span class="c-num">200</span>,
+});
+
+<span class="c-com">// "the wiki" — the workspace's wiki adapter.</span>
+<span class="c-key">const</span> wiki = useAdapter(<span class="c-str">'wiki'</span>);
+<span class="c-key">await</span> wiki.<span class="c-fn">write</span>(<span class="c-str">'workspace/notes/haiku.md'</span>, response.text);`;
+
+const capabilitiesOut = `<span class="c-com">$ npx agentry capabilities</span>
+llm   *  llm-cli              (@openagentry/adapter-llm-cli)
+wiki  *  wiki-fs              (@openagentry/adapter-wiki-fs)`;
+
+const steps = [
+  {
+    n: '01',
+    name: 'Install',
+    blurb:
+      'Pick the CLI plus whichever adapters fill the categories your app needs. You can add more later.',
+    chip: 'npm install @openagentry/cli @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs',
+    note: 'The CLI is the operator surface. Adapters are the providers behind each category — swap them later without touching app code.',
+  },
+  {
+    n: '02',
+    name: 'Initialise a workspace',
+    blurb:
+      "Register the adapters with the CLI. Writes .agentry/workspace.json with defaultEnv: 'dev'.",
+    chip: 'npx agentry init @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs',
+    out: initOut,
+    note: 'Pass --force to overwrite an existing workspace. The file is plain JSON — edit it directly when you want to.',
+  },
+  {
+    n: '03',
+    name: 'Compose',
+    blurb:
+      'Resolve adapters at runtime via useAdapter(category). The framework hands back whichever provider you registered.',
+    code: composeCode,
+    follow: {
+      blurb: 'Confirm what loaded:',
+      out: capabilitiesOut,
+    },
+  },
+];
+---
+
+<BaseLayout
+  title="Getting started — openagentry"
+  description="Install the CLI, register adapters, run your first composition."
+>
+  <section class="gs">
+    <div class="shell gs__inner">
+      <nav class="gs__crumbs mono">
+        <a class="gs__crumb" href="/docs">docs</a>
+        <span class="gs__sep" aria-hidden="true">/</span>
+        <span class="gs__crumb-current">Getting started</span>
+      </nav>
+
+      <header class="gs__head">
+        <p class="section-num">§01 · Walkthrough</p>
+        <h1 class="gs__title display">Three steps.</h1>
+        <p class="gs__lead serif-tight">
+          Install the CLI, register adapters, write code against
+          <code class="mono">useAdapter</code>. Swap providers later by editing
+          one JSON file.
+        </p>
+      </header>
+
+      <hr class="rule rule--double" />
+
+      <ol class="gs__steps">
+        {steps.map((s) => (
+          <li class="gs__step">
+            <header class="gs__step-head">
+              <span class="gs__step-n mono">{s.n}</span>
+              <h2 class="gs__step-name display">{s.name}</h2>
+            </header>
+            <p class="gs__step-blurb">{s.blurb}</p>
+            {s.chip ? <code class="chip gs__step-chip">{s.chip}</code> : null}
+            {s.code ? <pre class="code-block"><code set:html={s.code}></code></pre> : null}
+            {s.out ? <pre class="code-block gs__step-out"><code set:html={s.out}></code></pre> : null}
+            {s.note ? <p class="gs__step-note">{s.note}</p> : null}
+            {s.follow ? (
+              <div class="gs__step-follow">
+                <p class="gs__step-follow-blurb">{s.follow.blurb}</p>
+                <pre class="code-block"><code set:html={s.follow.out}></code></pre>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+
+      <hr class="rule" />
+
+      <footer class="gs__next">
+        <p class="gs__next-eyebrow eyebrow">Next</p>
+        <ul class="gs__next-list">
+          <li><a class="link" href="/docs/concepts">Concepts →</a> the model behind <code class="mono">useAdapter</code>.</li>
+          <li><a class="link" href="/docs/cli">CLI reference →</a> all five commands.</li>
+          <li><a class="link" href="/adapters">Adapters →</a> the catalog of every published provider.</li>
+        </ul>
+      </footer>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .gs { padding-block: var(--space-8) var(--space-12); }
+
+  .gs__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .gs__crumb { border-bottom: 1px solid transparent; }
+  .gs__crumb:hover { color: var(--vermillion); border-color: var(--vermillion); }
+  .gs__sep { margin: 0 0.6em; color: var(--rule); }
+  .gs__crumb-current { color: var(--ink); }
+
+  .gs__head {
+    max-width: 70ch;
+    margin-bottom: var(--space-6);
+  }
+  .gs__title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+  }
+  .gs__lead {
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    color: var(--ink);
+    line-height: 1.5;
+    max-width: 60ch;
+  }
+  .gs__lead code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+
+  .gs__steps {
+    list-style: none;
+  }
+  .gs__step {
+    padding-block: var(--space-7);
+    border-top: 1px dotted var(--rule);
+  }
+  .gs__step:first-child { border-top: 0; }
+  .gs__step-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+  .gs__step-n {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--saffron);
+    line-height: 1;
+    -webkit-text-stroke: 1.5px var(--ink);
+  }
+  .gs__step-name {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    line-height: 1;
+  }
+  .gs__step-blurb {
+    font-size: 1rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    max-width: 64ch;
+    margin-bottom: var(--space-4);
+  }
+  .gs__step-blurb code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+  .gs__step-chip {
+    display: inline-block;
+    margin-bottom: var(--space-4);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .gs__step-out {
+    margin-top: var(--space-3);
+  }
+  .gs__step-note {
+    margin-top: var(--space-3);
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    line-height: 1.55;
+    max-width: 64ch;
+    border-left: 2px solid var(--rule);
+    padding-left: var(--space-3);
+  }
+  .gs__step-follow {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px dotted var(--rule);
+  }
+  .gs__step-follow-blurb {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    margin-bottom: var(--space-2);
+  }
+
+  .gs__next {
+    padding-top: var(--space-6);
+  }
+  .gs__next-eyebrow {
+    color: var(--cobalt);
+    margin-bottom: var(--space-3);
+  }
+  .gs__next-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: 1rem;
+    color: var(--ink-soft);
+  }
+  .gs__next-list code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+</style>

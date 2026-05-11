@@ -1,0 +1,186 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const initOut = `<span class="c-com">$ npx agentry init @openagentry/adapter-llm-cli @openagentry/adapter-wiki-fs</span>
+created .agentry/workspace.json (2 plugins · defaultEnv: dev)`;
+
+const versionOut = `<span class="c-com">$ npx agentry version</span>
+agentry 0.1.0-alpha.4
+protocol 1`;
+
+const doctorOut = `<span class="c-com">$ npx agentry doctor</span>
+node                ok       v22.4.0
+workspace           ok       /abs/path/to/project
+workspace.json      ok       2 plugins, defaultEnv=dev
+@openagentry/cli    ok       0.1.0-alpha.4
+plugins             ok       2/2 resolved`;
+
+const listOut = `<span class="c-com">$ npx agentry list</span>
+@openagentry/adapter-llm-cli      adapter   llm
+@openagentry/adapter-wiki-fs      adapter   wiki`;
+
+const capabilitiesOut = `<span class="c-com">$ npx agentry capabilities --json</span>
+{
+  <span class="c-str">"categories"</span>: {
+    <span class="c-str">"llm"</span>:  { <span class="c-str">"adapterId"</span>: <span class="c-str">"llm-cli"</span>, <span class="c-str">"pluginName"</span>: <span class="c-str">"@openagentry/adapter-llm-cli"</span> },
+    <span class="c-str">"wiki"</span>: { <span class="c-str">"adapterId"</span>: <span class="c-str">"wiki-fs"</span>, <span class="c-str">"pluginName"</span>: <span class="c-str">"@openagentry/adapter-wiki-fs"</span> }
+  },
+  <span class="c-str">"adaptersByCategory"</span>: {
+    <span class="c-str">"llm"</span>:  [{ <span class="c-str">"adapterId"</span>: <span class="c-str">"llm-cli"</span>,  <span class="c-str">"pluginName"</span>: <span class="c-str">"@openagentry/adapter-llm-cli"</span> }],
+    <span class="c-str">"wiki"</span>: [{ <span class="c-str">"adapterId"</span>: <span class="c-str">"wiki-fs"</span>, <span class="c-str">"pluginName"</span>: <span class="c-str">"@openagentry/adapter-wiki-fs"</span> }]
+  },
+  <span class="c-str">"loadErrors"</span>: []
+}`;
+
+const commands = [
+  {
+    name: 'agentry init',
+    syn: 'agentry init [<plugin>...] [--force]',
+    blurb:
+      "Create a new workspace. Writes .agentry/workspace.json with the listed plugins and defaultEnv: 'dev'. Refuses to overwrite without --force.",
+    out: initOut,
+  },
+  {
+    name: 'agentry version',
+    syn: 'agentry version',
+    blurb:
+      "Print the installed CLI version and the protocol version it implements. Doesn't need a workspace.",
+    out: versionOut,
+  },
+  {
+    name: 'agentry doctor',
+    syn: 'agentry doctor',
+    blurb:
+      'Diagnostic checks: Node version, workspace presence, workspace.json shape, plugin resolution. Exits non-zero on any fail.',
+    out: doctorOut,
+  },
+  {
+    name: 'agentry list',
+    syn: 'agentry list',
+    blurb:
+      "Inspect the on-disk plugin declarations from workspace.json. Doesn't load adapters or read env.",
+    out: listOut,
+  },
+  {
+    name: 'agentry capabilities',
+    syn: 'agentry capabilities',
+    blurb:
+      'Load every adapter, register them with @openagentry/core, report what is available. categories[cat] is the default (last registered, mirrors useAdapter); adaptersByCategory[cat] is the full set in declaration order.',
+    out: capabilitiesOut,
+  },
+];
+---
+
+<BaseLayout
+  title="CLI reference — openagentry"
+  description="The agentry CLI: five commands, one --json flag, structured AgentryError on every failure."
+>
+  <section class="cli">
+    <div class="shell cli__inner">
+      <nav class="cli__crumbs mono">
+        <a class="cli__crumb" href="/docs">docs</a>
+        <span class="cli__sep" aria-hidden="true">/</span>
+        <span class="cli__crumb-current">CLI reference</span>
+      </nav>
+
+      <header class="cli__head">
+        <p class="section-num">§03 · Reference</p>
+        <h1 class="cli__title display">agentry</h1>
+        <p class="cli__lead serif-tight">
+          Five commands. Every command takes <code class="mono">--json</code>.
+          Every failure prints an <a class="link" href="/errors">AgentryError</a>
+          on stderr and exits non-zero.
+        </p>
+      </header>
+
+      <hr class="rule rule--double" />
+
+      <ol class="cli__list">
+        {commands.map((c) => (
+          <li class="cli__cmd" id={c.name.split(' ')[1]}>
+            <h2 class="cli__cmd-name display">{c.name}</h2>
+            <code class="chip cli__cmd-syn">{c.syn}</code>
+            <p class="cli__cmd-blurb">{c.blurb}</p>
+            <pre class="code-block"><code set:html={c.out}></code></pre>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cli { padding-block: var(--space-8) var(--space-12); }
+
+  .cli__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .cli__crumb { border-bottom: 1px solid transparent; }
+  .cli__crumb:hover { color: var(--vermillion); border-color: var(--vermillion); }
+  .cli__sep { margin: 0 0.6em; color: var(--rule); }
+  .cli__crumb-current { color: var(--ink); }
+
+  .cli__head {
+    max-width: 70ch;
+    margin-bottom: var(--space-6);
+  }
+  .cli__title {
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--vermillion);
+    letter-spacing: -0.01em;
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+  }
+  .cli__lead {
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    color: var(--ink);
+    line-height: 1.5;
+    max-width: 60ch;
+  }
+  .cli__lead code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+
+  .cli__list {
+    list-style: none;
+  }
+  .cli__cmd {
+    padding-block: var(--space-7);
+    border-top: 1px dotted var(--rule);
+  }
+  .cli__cmd:first-child { border-top: 0; }
+  .cli__cmd-name {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: var(--space-3);
+  }
+  .cli__cmd-syn {
+    display: inline-block;
+    font-size: 0.85rem;
+    margin-bottom: var(--space-3);
+  }
+  .cli__cmd-blurb {
+    font-size: 1rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    max-width: 64ch;
+    margin-bottom: var(--space-4);
+  }
+  .cli__cmd-blurb code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+</style>
