@@ -1,0 +1,308 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const claudeDesktop = `<span class="c-com">// ~/Library/Application Support/Claude/claude_desktop_config.json</span>
+{
+  <span class="c-str">"mcpServers"</span>: {
+    <span class="c-str">"openagentry"</span>: {
+      <span class="c-str">"command"</span>: <span class="c-str">"npx"</span>,
+      <span class="c-str">"args"</span>: [<span class="c-str">"-y"</span>, <span class="c-str">"-p"</span>, <span class="c-str">"@openagentry/mcp"</span>, <span class="c-str">"agentry-mcp"</span>],
+      <span class="c-str">"cwd"</span>: <span class="c-str">"/abs/path/to/your/workspace"</span>
+    }
+  }
+}`;
+
+const toolCallExample = `<span class="c-com">// MCP request from the client</span>
+{
+  <span class="c-str">"method"</span>: <span class="c-str">"tools/call"</span>,
+  <span class="c-str">"params"</span>: {
+    <span class="c-str">"name"</span>: <span class="c-str">"agentry_capabilities"</span>,
+    <span class="c-str">"arguments"</span>: { <span class="c-str">"args"</span>: [] }
+  }
+}
+
+<span class="c-com">// Response — exactly what agentry capabilities --json prints on stdout.</span>
+{
+  <span class="c-str">"content"</span>: [{ <span class="c-str">"type"</span>: <span class="c-str">"text"</span>, <span class="c-str">"text"</span>: <span class="c-str">"{ \\"categories\\": { ... }, ... }"</span> }]
+}`;
+
+const tools = [
+  { tool: 'agentry_init', cli: 'agentry init', purpose: 'Create a new workspace.' },
+  { tool: 'agentry_version', cli: 'agentry version', purpose: 'CLI + protocol versions.' },
+  { tool: 'agentry_doctor', cli: 'agentry doctor', purpose: 'Diagnostic checks.' },
+  { tool: 'agentry_list', cli: 'agentry list', purpose: 'List declared plugins.' },
+  { tool: 'agentry_capabilities', cli: 'agentry capabilities', purpose: 'Load adapters and report what is registered.' },
+];
+---
+
+<BaseLayout
+  title="MCP server — openagentry"
+  description="agentry-mcp: the same five commands as the CLI, exposed as MCP tools over stdio."
+>
+  <section class="mp">
+    <div class="shell mp__inner">
+      <nav class="mp__crumbs mono">
+        <a class="mp__crumb" href="/docs">docs</a>
+        <span class="mp__sep" aria-hidden="true">/</span>
+        <span class="mp__crumb-current">MCP server</span>
+      </nav>
+
+      <header class="mp__head">
+        <p class="section-num">§04 · Reference</p>
+        <h1 class="mp__title display">agentry-mcp</h1>
+        <p class="mp__lead serif-tight">
+          The same five commands as the <a class="link" href="/docs/cli">CLI</a>,
+          exposed as MCP tools over stdio. New CLI commands surface as new
+          tools automatically — the registry is shared.
+        </p>
+      </header>
+
+      <hr class="rule rule--double" />
+
+      <ol class="mp__list">
+        <li class="mp__item">
+          <header class="mp__item-head">
+            <span class="mp__item-n mono">01</span>
+            <h2 class="mp__item-name display">Run it</h2>
+          </header>
+          <p class="mp__item-blurb">
+            <code class="mono">@openagentry/mcp</code> ships a single bin,
+            <code class="mono">agentry-mcp</code>, that speaks MCP over stdio.
+            Run it from the workspace directory you want it to operate on.
+          </p>
+          <code class="chip mp__item-chip">npx -p @openagentry/mcp agentry-mcp</code>
+          <p class="mp__item-note">
+            The server resolves <code class="mono">.agentry/workspace.json</code>
+            from its working directory the same way the CLI does.
+          </p>
+        </li>
+
+        <li class="mp__item">
+          <header class="mp__item-head">
+            <span class="mp__item-n mono">02</span>
+            <h2 class="mp__item-name display">Configure your client</h2>
+          </header>
+          <p class="mp__item-blurb">
+            Any MCP-aware client that supports stdio servers can drive it.
+            Example: Claude Desktop.
+          </p>
+          <pre class="code-block"><code set:html={claudeDesktop}></code></pre>
+          <p class="mp__item-note">
+            <code class="mono">cwd</code> is the workspace root — the directory
+            with <code class="mono">.agentry/workspace.json</code>. Without
+            it, <code class="mono">agentry_capabilities</code> will report
+            <code class="mono">E_NO_WORKSPACE</code>.
+          </p>
+        </li>
+
+        <li class="mp__item">
+          <header class="mp__item-head">
+            <span class="mp__item-n mono">03</span>
+            <h2 class="mp__item-name display">The tool set</h2>
+          </header>
+          <p class="mp__item-blurb">
+            One tool per CLI command. Tool name is
+            <code class="mono">agentry_&lt;command&gt;</code>. Input schema is
+            <code class="mono">&#123; args: string[] &#125;</code> — the array
+            is forwarded to the CLI dispatcher exactly as if you'd typed it
+            after <code class="mono">agentry</code>. <code class="mono">--json</code>
+            is always added by the server, so output is always parseable.
+          </p>
+          <table class="mp__tools">
+            <thead>
+              <tr><th>MCP tool</th><th>CLI equivalent</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              {tools.map((t) => (
+                <tr>
+                  <td class="mono mp__tools-name">{t.tool}</td>
+                  <td class="mono">{t.cli}</td>
+                  <td>{t.purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mp__item-note">
+            New commands added to <code class="mono">@openagentry/cli</code>
+            register themselves with the meta-MCP server automatically — no
+            corresponding change in <code class="mono">@openagentry/mcp</code>
+            is needed.
+          </p>
+        </li>
+
+        <li class="mp__item">
+          <header class="mp__item-head">
+            <span class="mp__item-n mono">04</span>
+            <h2 class="mp__item-name display">A request, a response</h2>
+          </header>
+          <p class="mp__item-blurb">
+            Every tool returns the exact JSON document the CLI would have
+            printed on stdout, wrapped in MCP's standard
+            <code class="mono">content[]</code> envelope. Failures throw an
+            <a class="link" href="/errors">AgentryError</a> with a stable
+            code.
+          </p>
+          <pre class="code-block"><code set:html={toolCallExample}></code></pre>
+        </li>
+      </ol>
+
+      <hr class="rule" />
+
+      <footer class="mp__next">
+        <p class="mp__next-eyebrow eyebrow">Next</p>
+        <ul class="mp__next-list">
+          <li><a class="link" href="/docs/cli">CLI reference →</a> the same surface, different transport.</li>
+          <li><a class="link" href="/docs/concepts">Concepts →</a> the model behind <code class="mono">useAdapter</code>.</li>
+          <li><a class="link" href="/errors">Error codes →</a> every <code class="mono">E_*</code> code an adapter can throw.</li>
+        </ul>
+      </footer>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .mp { padding-block: var(--space-8) var(--space-12); }
+
+  .mp__crumbs {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: var(--space-6);
+  }
+  .mp__crumb { border-bottom: 1px solid transparent; }
+  .mp__crumb:hover { color: var(--vermillion); border-color: var(--vermillion); }
+  .mp__sep { margin: 0 0.6em; color: var(--rule); }
+  .mp__crumb-current { color: var(--ink); }
+
+  .mp__head {
+    max-width: 70ch;
+    margin-bottom: var(--space-6);
+  }
+  .mp__title {
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--vermillion);
+    letter-spacing: -0.01em;
+    margin: var(--space-3) 0 var(--space-4);
+    line-height: 1;
+  }
+  .mp__lead {
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    color: var(--ink);
+    line-height: 1.5;
+    max-width: 60ch;
+  }
+  .mp__lead code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+  }
+
+  .mp__list { list-style: none; }
+  .mp__item {
+    padding-block: var(--space-8);
+    border-top: 1px dotted var(--rule);
+  }
+  .mp__item:first-child { border-top: 0; }
+  .mp__item-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+  .mp__item-n {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--saffron);
+    line-height: 1;
+    -webkit-text-stroke: 1.5px var(--ink);
+  }
+  .mp__item-name {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    line-height: 1;
+  }
+  .mp__item-blurb {
+    font-size: 1rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    max-width: 64ch;
+    margin-bottom: var(--space-4);
+  }
+  .mp__item-blurb code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+  .mp__item-chip {
+    display: inline-block;
+    margin-bottom: var(--space-4);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .mp__item-note {
+    margin-top: var(--space-3);
+    font-size: 0.9rem;
+    color: var(--ink-mute);
+    line-height: 1.55;
+    max-width: 64ch;
+    border-left: 2px solid var(--rule);
+    padding-left: var(--space-3);
+  }
+  .mp__item-note code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+
+  .mp__tools {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--ink);
+    margin: var(--space-4) 0;
+    font-size: 0.9rem;
+  }
+  .mp__tools th, .mp__tools td {
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .mp__tools th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    background-color: var(--bg-alt);
+    border-bottom: 1px solid var(--ink);
+  }
+  .mp__tools-name { color: var(--vermillion); font-weight: 500; }
+  .mp__tools tr:last-child td { border-bottom: 0; }
+
+  .mp__next {
+    padding-top: var(--space-6);
+  }
+  .mp__next-eyebrow {
+    color: var(--cobalt);
+    margin-bottom: var(--space-3);
+  }
+  .mp__next-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: 1rem;
+    color: var(--ink-soft);
+  }
+  .mp__next-list code {
+    background-color: var(--bg-alt);
+    padding: 0.05em 0.35em;
+    font-size: 0.92em;
+    color: var(--ink);
+  }
+</style>
