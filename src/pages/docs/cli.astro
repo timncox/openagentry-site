@@ -5,14 +5,14 @@ const initOut = `<span class="c-com">$ npx agentry init @openagentry/adapter-llm
 created .agentry/workspace.json (2 plugins · defaultEnv: dev)`;
 
 const versionOut = `<span class="c-com">$ npx agentry version</span>
-agentry 0.1.0-alpha.4
+agentry 0.1.0-alpha.5
 protocol 1`;
 
 const doctorOut = `<span class="c-com">$ npx agentry doctor</span>
 node                ok       v22.4.0
 workspace           ok       /abs/path/to/project
 workspace.json      ok       2 plugins, defaultEnv=dev
-@openagentry/cli    ok       0.1.0-alpha.4
+@openagentry/cli    ok       0.1.0-alpha.5
 plugins             ok       2/2 resolved`;
 
 const listOut = `<span class="c-com">$ npx agentry list</span>
@@ -31,6 +31,25 @@ const capabilitiesOut = `<span class="c-com">$ npx agentry capabilities --json</
   },
   <span class="c-str">"loadErrors"</span>: []
 }`;
+
+const hostDeployOut = `<span class="c-com">$ OA_VERCEL_TOKEN=… npx agentry host:deploy my-site --env prod</span>
+Deployed my-site to prod: https://my-site-prod.vercel.app`;
+
+const hostSetEnvOut = `<span class="c-com">$ npx agentry host:set-env my-site DATABASE_URL=postgres://… --env prod</span>
+Set 1 var(s) on my-site (prod).`;
+
+const hostGetEnvOut = `<span class="c-com">$ npx agentry host:get-env my-site --env prod</span>
+DATABASE_URL=postgres://…
+NODE_ENV=production`;
+
+const hostAttachDomainOut = `<span class="c-com">$ npx agentry host:attach-domain my-site example.com</span>
+Domain example.com on my-site: pending
+Pending DNS records:
+  CNAME www -&gt; cname.vercel-dns.com`;
+
+const hostLogsOut = `<span class="c-com">$ npx agentry host:logs my-site --tail</span>
+[2026-05-16T12:00:00Z] info request started
+[2026-05-16T12:00:01Z] info request completed`;
 
 const commands = [
   {
@@ -68,12 +87,47 @@ const commands = [
       'Load every adapter, register them with @openagentry/core, report what is available. categories[cat] is the default (last registered, mirrors useAdapter); adaptersByCategory[cat] is the full set in declaration order.',
     out: capabilitiesOut,
   },
+  {
+    name: 'agentry host:deploy',
+    syn: 'agentry host:deploy <slug> [--env preview|prod]',
+    blurb:
+      "Deploy a project via the registered HostAdapter. Bootstrap auto-picks Vercel or Cloudflare from OA_VERCEL_TOKEN / OA_CLOUDFLARE_API_TOKEN; override with OA_HOST=cloudflare. Defaults --env to preview.",
+    out: hostDeployOut,
+  },
+  {
+    name: 'agentry host:set-env',
+    syn: 'agentry host:set-env <slug> KEY=value... [--env preview|prod|dev]',
+    blurb:
+      "Write environment variables to a project on the registered HostAdapter. Accepts multiple KEY=value pairs; rejects malformed pairs with E_INVALID_ARG. Defaults --env to dev.",
+    out: hostSetEnvOut,
+  },
+  {
+    name: 'agentry host:get-env',
+    syn: 'agentry host:get-env <slug> [--env preview|prod|dev]',
+    blurb:
+      "Read environment variables from a project. Prints KEY=value lines; --json emits the full map. Defaults --env to dev.",
+    out: hostGetEnvOut,
+  },
+  {
+    name: 'agentry host:attach-domain',
+    syn: 'agentry host:attach-domain <slug> <domain>',
+    blurb:
+      "Attach a custom domain to a project. Prints status (pending|active|failed) and any DNS records the user must configure for verification.",
+    out: hostAttachDomainOut,
+  },
+  {
+    name: 'agentry host:logs',
+    syn: 'agentry host:logs <slug> [--tail] [--since ISO] [--deployment <id>]',
+    blurb:
+      "Stream logs from a project to stdout. Adapter's AsyncIterable is consumed lazily; --tail follows continuously, --since filters by ISO timestamp.",
+    out: hostLogsOut,
+  },
 ];
 ---
 
 <BaseLayout
   title="CLI reference — openagentry"
-  description="The agentry CLI: five commands, one --json flag, structured AgentryError on every failure."
+  description="The agentry CLI: ten commands (including a host-adapter control plane), one --json flag, structured AgentryError on every failure."
 >
   <section class="cli">
     <div class="shell cli__inner">
@@ -87,7 +141,8 @@ const commands = [
         <p class="section-num">§03 · Reference</p>
         <h1 class="cli__title display">agentry</h1>
         <p class="cli__lead serif-tight">
-          Five commands. Every command takes <code class="mono">--json</code>.
+          Ten commands — five workspace, five host-adapter control plane.
+          Every command takes <code class="mono">--json</code>.
           Every failure prints an <a class="link" href="/errors">AgentryError</a>
           on stderr and exits non-zero.
         </p>
